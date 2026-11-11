@@ -56,6 +56,7 @@ class SecurityController extends AbstractController
         $user = $this->serializer->deserialize($request->getContent(), User::class, 'json');
         $user->setPassword($this->passwordHasher->hashPassword($user, $user->getPassword()));
         $user->setCreatedAt(new DateTimeImmutable());
+        $user->setApiToken(bin2hex(random_bytes(32)));
 
         $this->manager->persist($user);
         $this->manager->flush();

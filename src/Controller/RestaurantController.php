@@ -17,6 +17,8 @@ use Symfony\Component\Serializer\SerializerInterface;
 #[Route('/api/restaurant', name: 'app_api_restaurant_')]
 class RestaurantController extends AbstractController
 {
+    private const ROUTE_ID = '/{id}';
+
     public function __construct(
         private EntityManagerInterface $manager,
         private RestaurantRepository $repository,
@@ -96,7 +98,7 @@ class RestaurantController extends AbstractController
      *     )
      * )
      */
-    #[Route('/{id}', name: 'show', methods: 'GET')]
+    #[Route(self::ROUTE_ID, name: 'show', methods: 'GET')]
     public function show(int $id): JsonResponse
     {
         $restaurant = $this->repository->findOneBy(['id' => $id]);
@@ -138,7 +140,7 @@ class RestaurantController extends AbstractController
      *     )
      * )
      */
-    #[Route('/{id}', name: 'edit', methods: 'PUT')]
+    #[Route(self::ROUTE_ID, name: 'edit', methods: 'PUT')]
     public function edit(int $id, Request $request): JsonResponse
     {
         $restaurant = $this->repository->findOneBy(['id' => $id]);
@@ -179,7 +181,7 @@ class RestaurantController extends AbstractController
      *     )
      * )
      */
-    #[Route('/{id}', name: 'delete', methods: 'DELETE')]
+    #[Route(self::ROUTE_ID, name: 'delete', methods: 'DELETE')]
     public function delete(int $id): JsonResponse
     {
         $restaurant = $this->repository->findOneBy(['id' => $id]);

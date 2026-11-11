@@ -20,6 +20,10 @@ class Picture
     #[ORM\Column(length: 128)]
     private ?string $slug = null;
 
+    // Nom du fichier image (ex : saumon.jpg), le fichier est dans le dossier images du front
+    #[ORM\Column(length: 255, nullable: true)]
+    private ?string $imagePath = null;
+
     #[ORM\Column]
     private ?DateTimeImmutable $createdAt = null;
 
@@ -55,6 +59,18 @@ class Picture
     public function setSlug(string $slug): static
     {
         $this->slug = $slug;
+
+        return $this;
+    }
+
+    public function getImagePath(): ?string
+    {
+        return $this->imagePath;
+    }
+
+    public function setImagePath(?string $imagePath): static
+    {
+        $this->imagePath = $imagePath;
 
         return $this;
     }
