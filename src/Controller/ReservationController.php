@@ -4,6 +4,7 @@ namespace App\Controller;
 
 use App\Entity\Reservation;
 use App\Repository\ReservationRepository;
+use App\Repository\RestaurantRepository;
 use DateTime;
 use Doctrine\ORM\EntityManagerInterface;
 use OpenApi\Annotations as OA;
@@ -22,6 +23,7 @@ class ReservationController extends AbstractController
     public function __construct(
         private EntityManagerInterface $manager,
         private ReservationRepository $repository,
+        private RestaurantRepository $restaurantRepository,
     ) {
     }
 
@@ -63,6 +65,14 @@ class ReservationController extends AbstractController
         if (!$date || !$heure || $date < new DateTime('today')
             || $nbPersonnes < 1 || $nbPersonnes > 20 || mb_strlen($allergie) > 255) {
             return new JsonResponse(['message' => 'Données invalides'], Response::HTTP_BAD_REQUEST);
+        }
+
+        // Lundi fermé, créneaux de 15 min, arrivée possible la 1re heure du service
+        if ($date->format('N') === '1' || !$this->creneauValide($heure)) {
+            return new JsonResponse(['message' => 'Restaurant fermé à ce moment'], Response::HTTP_BAD_REQUEST);
+        }
+        if ($nbPersonnes > $this->placesRestantes($date, $heure)) {
+            return new JsonResponse(['message' => 'Service complet'], Response::HTTP_CONFLICT);
         }
 
         $reservation = new Reservation();
@@ -134,6 +144,42 @@ class ReservationController extends AbstractController
         }
 
         return new JsonResponse(null, Response::HTTP_NOT_FOUND);
+    }
+
+    #[Route('/disponibilite', name: 'disponibilite', methods: 'GET')]
+    public function disponibilite(Request $request): JsonResponse
+    {
+        $date = DateTime::createFromFormat('!Y-m-d', (string) $request->query->get('date'));
+        $heure = DateTime::createFromFormat('!H:i', (string) $request->query->get('heure'));
+        if (!$date || !$heure) {
+            return new JsonResponse(['message' => 'Données invalides'], Response::HTTP_BAD_REQUEST);
+        }
+        $ouvert = $date->format('N') !== '1' && $this->creneauValide($heure);
+
+        return new JsonResponse(['places' => $ouvert ? $this->placesRestantes($date, $heure) : 0]);
+    }
+
+    // Services : midi 12h-14h, soir 19h-21h (à remplacer par les horaires du restaurant)
+    private function creneauValide(DateTime $heure): bool
+    {
+        $h = $heure->format('H:i');
+
+        return (int) $heure->format('i') % 15 === 0
+            && (($h >= '12:00' && $h <= '13:00') || ($h >= '19:00' && $h <= '20:00'));
+    }
+
+    // Capacité moins les convives déjà réservés sur le même service
+    private function placesRestantes(DateTime $date, DateTime $heure): int
+    {
+        $places = $this->restaurantRepository->findOneBy([])?->getMaxGuest() ?? 0;
+        $midi = $heure->format('H') < '16';
+        foreach ($this->repository->findBy(['date' => $date]) as $resa) {
+            if (($resa->getHeure()->format('H') < '16') === $midi) {
+                $places -= $resa->getNbPersonnes();
+            }
+        }
+
+        return max(0, $places);
     }
 
     // Transforme une réservation en tableau (sans exposer le client)

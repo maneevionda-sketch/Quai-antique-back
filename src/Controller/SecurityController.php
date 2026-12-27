@@ -125,9 +125,14 @@ class SecurityController extends AbstractController
     {
         $user = $this->getUser();
 
-        $responseData = $this->serializer->serialize($user, 'json');
-
-        return new JsonResponse($responseData, Response::HTTP_OK, [], true);
+        // Uniquement les champs utiles : jamais le mot de passe ni le token
+        return new JsonResponse([
+            'firstName' => $user->getFirstName(),
+            'lastName' => $user->getLastName(),
+            'email' => $user->getEmail(),
+            'guestNumber' => $user->getGuestNumber(),
+            'allergy' => $user->getAllergy(),
+        ]);
     }
 
     #[Route('/account/edit', name: 'edit', methods: 'PUT')]
