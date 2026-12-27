@@ -23,9 +23,9 @@ security:
         - { path: ^/api/login, roles: PUBLIC_ACCESS }
         - { path: ^/api/doc, roles: PUBLIC_ACCESS }
         - { path: ^/api/picture, methods: [GET], roles: PUBLIC_ACCESS }
-        - { path: '^/api/(food|category|restaurant)', methods: [GET], roles: PUBLIC_ACCESS }
+        - { path: '^/api/(food|category|menu|restaurant)', methods: [GET], roles: PUBLIC_ACCESS }
         - { path: '^/api/reservation/disponibilite', methods: [GET], roles: PUBLIC_ACCESS }
-        - { path: '^/api/(food|category|picture|restaurant)', methods: [POST, PUT, DELETE], roles: ROLE_ADMIN }
+        - { path: '^/api/(food|category|menu|picture|restaurant)', methods: [POST, PUT, DELETE], roles: ROLE_ADMIN }
         - { path: ^/api, roles: ROLE_USER }
 when@test:
     security:
