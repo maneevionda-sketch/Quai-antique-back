@@ -159,13 +159,25 @@ class ReservationController extends AbstractController
         return new JsonResponse(['places' => $ouvert ? $this->placesRestantes($date, $heure) : 0]);
     }
 
-    // Services : midi 12h-14h, soir 19h-21h (à remplacer par les horaires du restaurant)
+    // Services de deux heures, dernière arrivée une heure après l'ouverture
     private function creneauValide(DateTime $heure): bool
     {
+        if ((int) $heure->format('i') % 15 !== 0) {
+            return false;
+        }
+        $restaurant = $this->restaurantRepository->findOneBy([]);
+        $debuts = [
+            $restaurant?->getAmOpeningTime()[0] ?? '12:00',
+            $restaurant?->getPmOpeningTime()[0] ?? '19:00',
+        ];
         $h = $heure->format('H:i');
+        foreach ($debuts as $debut) {
+            if ($h >= $debut && $h <= date('H:i', strtotime($debut.' +1 hour'))) {
+                return true;
+            }
+        }
 
-        return (int) $heure->format('i') % 15 === 0
-            && (($h >= '12:00' && $h <= '13:00') || ($h >= '19:00' && $h <= '20:00'));
+        return false;
     }
 
     // Capacité moins les convives déjà réservés sur le même service
